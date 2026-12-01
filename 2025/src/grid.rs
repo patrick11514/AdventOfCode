@@ -1,4 +1,4 @@
-use std::fmt::Display;
+use std::{fmt::Display, path::Iter};
 
 #[derive(Debug, Clone)]
 pub struct Grid<T> {
@@ -45,6 +45,7 @@ impl IntoGridInput<char> for String {
 
 impl IntoGridInput<char> for (usize, usize, char) {
     fn to_grid(self) -> Vec<Vec<char>> {
+        println!("making grid {}x{}", self.0, self.1);
         vec![vec![self.2; self.0]; self.1]
     }
 }
@@ -194,6 +195,12 @@ pub struct GridIterator<T> {
     col: usize,
 }
 
+pub struct GridIteratorRef<'a, T> {
+    grid: &'a Grid<T>,
+    row: usize,
+    col: usize,
+}
+
 pub struct GridItem<T> {
     pub item: T,
     pub row: usize,
@@ -214,6 +221,16 @@ impl<T: Clone> IntoIterator for Grid<T> {
     }
 }
 
+impl<T> Grid<T> {
+    pub fn iter<'a>(&'a self) -> GridIteratorRef<'a, T> {
+        GridIteratorRef {
+            grid: self,
+            row: 0,
+            col: 0,
+        }
+    }
+}
+
 impl<T: Clone> Iterator for GridIterator<T> {
     type Item = GridItem<T>;
 
@@ -223,6 +240,30 @@ impl<T: Clone> Iterator for GridIterator<T> {
         } else {
             let item = GridItem {
                 item: self.grid.data[self.row][self.col].clone(),
+                row: self.row,
+                col: self.col,
+            };
+
+            self.col += 1;
+            if self.col >= self.grid.height {
+                self.col = 0;
+                self.row += 1;
+            }
+
+            Some(item)
+        }
+    }
+}
+
+impl<'a, T> Iterator for GridIteratorRef<'a, T> {
+    type Item = GridItem<&'a T>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.row >= self.grid.height || self.col >= self.grid.width {
+            None
+        } else {
+            let item = GridItem {
+                item: &self.grid.data[self.row][self.col],
                 row: self.row,
                 col: self.col,
             };
